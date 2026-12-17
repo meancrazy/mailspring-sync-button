@@ -1,0 +1,37 @@
+@import "ui-variables";
+
+.sheet-toolbar {
+  .item-container > .sync-toolbar-button {
+    // Activity bell is `order: 100`, Compose is `order: 101`
+    // (static/style/workspace.less). With the same order as the bell, our
+    // later registration (later DOM position) puts us between them:
+    // directly to the left of Compose.
+    order: 100;
+
+    svg {
+      vertical-align: middle;
+    }
+
+    // While a sync is running (FolderSyncProgressStore.isSyncing()) the icon
+    // turns; the button is disabled and dimmed by core's `.btn-disabled`.
+    &.syncing svg {
+      transform-origin: 50% 50%;
+      animation: mailspring-sync-button-spin 1.1s linear infinite;
+    }
+  }
+}
+
+@keyframes mailspring-sync-button-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-toolbar .sync-toolbar-button.syncing svg {
+    animation: none;
+  }
+}

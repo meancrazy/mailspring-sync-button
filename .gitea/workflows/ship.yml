@@ -1,0 +1,103 @@
+name: Ship plugin
+
+# Unit tests (vitest, see README) run on pushes to main and on tags. On a v*
+# tag the ship job additionally builds a zip (package.json, lib, styles, README)
+# with a top-level mailspring-sync-button/ folder — unpack it straight into
+# ~/Library/Application Support/Mailspring/packages — and attaches it to the
+# tag's release. workflow_dispatch = tests + build the artifact.
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests (vitest, stubbed mailspring-exports)
+        run: |
+          npm install --no-audit --no-fund
+          npx vitest run --reporter=default --reporter=json --outputFile=test-results.json \
+            || echo "TEST_FAILED=1" >> "$GITHUB_ENV"
+      - name: Publish job summary (runner 2.x / Gitea 1.27+)
+        if: always()
+        run: node specs/support/summarize.mjs test-results.json
+      - name: Fail job if tests failed
+        run: '[ "${TEST_FAILED:-0}" != "1" ]'
+
+  ship:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build (tsc src -> lib)
+        run: |
+          npm install --no-audit --no-fund
+          npm run-script build
+
+      - name: Package plugin zip
+        run: |
+          command -v zip >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq zip; }
+          VER=$(node -p "require('./package.json').version")
+          ZIP="mailspring-sync-button-${VER}.zip"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          rm -rf dist
+          mkdir -p dist/mailspring-sync-button
+          cp package.json README.md dist/mailspring-sync-button/
+          cp -R lib styles dist/mailspring-sync-button/
+          (cd dist && zip -qr "../$ZIP" mailspring-sync-button)
+          ls -l "$ZIP"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: mailspring-sync-button-zip
+          path: ${{ env.ZIP }}
+
+      - name: Attach zip to release (tag pushes only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          API="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}"
+          TAG="${GITHUB_REF_NAME}"
+          hdr=(-H "Authorization: token $TOKEN" -H "Content-Type: application/json")
+
+          # release for the tag: reuse an existing one or create a new one
+          REL=$(curl -sf -H "Authorization: token $TOKEN" "$API/releases/tags/$TAG" || true)
+          if [ -n "$REL" ]; then
+            ID=$(printf '%s' "$REL" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+          else
+            ID=$(curl -sf "${hdr[@]}" -X POST -d "{\"tag_name\":\"$TAG\",\"name\":\"$TAG\"}" \
+              "$API/releases" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
+          fi
+
+          # re-runs are safe: an asset with the same name is deleted before upload
+          for AID in $(curl -sf -H "Authorization: token $TOKEN" "$API/releases/$ID/assets" \
+            | node -pe 'JSON.parse(require("fs").readFileSync(0)).filter(a=>a.name===process.argv[1]).map(a=>a.id).join(" ")"' "$ZIP"); do
+            curl -sf -X DELETE -H "Authorization: token $TOKEN" "$API/releases/assets/$AID" > /dev/null
+          done
+
+          curl -sf -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/zip" \
+            --data-binary "@$ZIP" "$API/releases/$ID/assets?name=$ZIP" > /dev/null
+          echo "attached $ZIP to release $ID"
+
+      - name: Job summary
+        run: |
+          {
+            echo "## Plugin archive"
+            echo
+            echo "- \`${ZIP}\` — unpack into \`~/Library/Application Support/Mailspring/packages\`"
+            if [ "${GITHUB_REF_NAME#v}" != "$GITHUB_REF_NAME" ]; then
+              echo "- Release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+            else
+              echo "- Run artifact: \`mailspring-sync-button-zip\` (${GITHUB_REF_NAME})"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
