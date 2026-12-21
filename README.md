@@ -79,8 +79,8 @@ archive; for local development just build before reloading the window.
 
 ## Installing (end users)
 
-The Gitea Actions runner ships a ready-to-use archive: every `v*` tag triggers
-the pipeline (unit tests → `tsc` → zip), and the resulting
+CI ships a ready-to-use archive: every `v*` tag triggers the pipeline (unit
+tests → `tsc` → zip), and the resulting
 `mailspring-sync-button-<version>.zip` is attached to the release.
 Download it from the **Releases** page and unpack it into the plugins folder —
 the archive has a top-level `mailspring-sync-button/` directory, so unzipping
@@ -102,3 +102,29 @@ first and copy the folder into `packages` — a bare checkout has no `lib/`.
 ## Uninstalling
 
 Remove the folder from `packages` and reload the window.
+
+## Contributing
+
+Fork the repository and open a pull request against `main` — see
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for the short checklist. If you prepare
+changes with an AI coding agent, have it read [`AGENTS.md`](AGENTS.md) first:
+several choices in this plugin look odd but are verified workarounds for
+Mailspring 2.0.2 specifics.
+
+## License
+
+Copyright © 2026 Dmitrii Smirnov
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the [`LICENSE`](LICENSE) file (GPL-3.0
+or later) for the full text — it also applies to the release archives attached
+to GitHub Releases.
+
+The button's icon is an original hand-drawn SVG in the style of Mailspring's
+own icons, recreating the look of ["Sync" by Rolas
+Design](https://thenounproject.com/icon/sync-4899145/) (The Noun Project,
+#4899145); that attribution travels with the artwork.

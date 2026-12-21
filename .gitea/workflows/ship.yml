@@ -1,8 +1,8 @@
 name: Ship plugin
 
 # Unit tests (vitest, see README) run on pushes to main and on tags. On a v*
-# tag the ship job additionally builds a zip (package.json, lib, styles, README)
-# with a top-level mailspring-sync-button/ folder — unpack it straight into
+# tag the ship job additionally builds a zip (package.json, LICENSE, README.md,
+# lib, styles) with a top-level mailspring-sync-button/ folder — unpack it straight into
 # ~/Library/Application Support/Mailspring/packages — and attaches it to the
 # tag's release. workflow_dispatch = tests + build the artifact.
 
@@ -49,7 +49,7 @@ jobs:
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
           rm -rf dist
           mkdir -p dist/mailspring-sync-button
-          cp package.json README.md dist/mailspring-sync-button/
+          cp package.json LICENSE README.md dist/mailspring-sync-button/
           cp -R lib styles dist/mailspring-sync-button/
           (cd dist && zip -qr "../$ZIP" mailspring-sync-button)
           ls -l "$ZIP"

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "git+https://github.com/meancrazy/mailspring-sync-button.git"
   },
   "scripts": {
     "build": "tsc",
@@ -17,6 +17,7 @@
     "default": true
   },
   "syncInit": true,
+  "author": "Dmitrii Smirnov <ds@nobody.spb.su>",
   "description": "Adds a Sync button to the toolbar that runs the \"Sync New Mail Now\" command (same as F5).",
   "devDependencies": {
     "typescript": "^3.6.3",
@@ -25,5 +26,5 @@
     "react": "17.0.2",
     "react-dom": "17.0.2"
   },
-  "license": "MIT"
+  "license": "GPL-3.0-or-later"
 }
